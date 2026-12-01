@@ -8,11 +8,14 @@ import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
-import java.time.DayOfWeek;
+import java.time.LocalDate;
 import java.time.LocalTime;
 
 @Entity @Getter
-@Table(name = "timeslot")
+@Table(name = "timeslot",
+        uniqueConstraints = @UniqueConstraint(name = "uk_timeslot_gym_date_time",
+                columnNames = {"gym_id", "slot_date", "start_time", "end_time"}),
+        indexes = @Index(name = "idx_timeslot_gym_date_active", columnList = "gym_id, slot_date, active"))
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class TimeSlot extends BaseEntity {
 
@@ -23,9 +26,8 @@ public class TimeSlot extends BaseEntity {
     @JoinColumn(name = "gym_id" , nullable = false)
     private Gym gym; // 이 시간대가 속한 클라이밍장
 
-    @Enumerated(EnumType.STRING)
     @Column(nullable = false)
-    private DayOfWeek dayOfWeek; // 예약 가능한 요일
+    private LocalDate slotDate; // 예약 운영 날짜
 
     @Column(nullable = false)
     private LocalTime startTime; // 시작 시간
@@ -36,12 +38,26 @@ public class TimeSlot extends BaseEntity {
     @Column(nullable = false)
     private Integer capacity; // 총 예약 가능인원
 
+    @Column(nullable = false)
+    private boolean active;
+
     @Builder
-    public TimeSlot(Gym gym, DayOfWeek dayOfWeek, LocalTime startTime, LocalTime endTime, Integer capacity) {
+    public TimeSlot(Gym gym, LocalDate slotDate, LocalTime startTime, LocalTime endTime, Integer capacity,
+                    Boolean active) {
         this.gym = gym;
-        this.dayOfWeek = dayOfWeek;
+        this.slotDate = slotDate;
         this.startTime = startTime;
         this.endTime = endTime;
         this.capacity = capacity;
+        this.active = active == null || active;
+    }
+
+    public void update(LocalDate slotDate, LocalTime startTime, LocalTime endTime,
+                       Integer capacity, boolean active) {
+        this.slotDate = slotDate;
+        this.startTime = startTime;
+        this.endTime = endTime;
+        this.capacity = capacity;
+        this.active = active;
     }
 }

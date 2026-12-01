@@ -57,6 +57,23 @@ class SessionAuthenticationTest {
     }
 
     @Test
+    void signupStoresNormalizedPhoneAndSearchedAddress() throws Exception {
+        mvc.perform(post("/api/auth/signup").with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"loginId":"contact_user","name":"연락처 회원","email":"contact@example.com",
+                                 "password":"password123","phone":"01012345678","postalCode":"06236",
+                                 "roadAddress":"서울 강남구 테헤란로 1","detailAddress":"101호"}
+                                """))
+                .andExpect(status().isCreated());
+
+        var member = members.findByLoginId("contact_user").orElseThrow();
+        assertThat(member.getPhone()).isEqualTo("010-1234-5678");
+        assertThat(member.getPostalCode()).isEqualTo("06236");
+        assertThat(member.getRoadAddress()).isEqualTo("서울 강남구 테헤란로 1");
+        assertThat(member.getDetailAddress()).isEqualTo("101호");
+    }
+
+    @Test
     void loginPersistsSessionRotatesIdAndCsrfAndLogoutInvalidatesIt() throws Exception {
         createMember();
         MvcResult csrfResult = mvc.perform(get("/api/auth/csrf")).andExpect(status().isOk()).andReturn();

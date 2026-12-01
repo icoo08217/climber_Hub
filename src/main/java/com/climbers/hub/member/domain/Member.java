@@ -35,16 +35,33 @@ public class Member extends BaseEntity {
     @Column(name = "profile_image_public_id", length = 255)
     private String profileImagePublicId;
 
+    @Column(length = 20)
+    private String phone;
+
+    @Column(name = "postal_code", length = 5)
+    private String postalCode;
+
+    @Column(name = "road_address", length = 255)
+    private String roadAddress;
+
+    @Column(name = "detail_address", length = 255)
+    private String detailAddress;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private Role role;
 
     @Builder
-    public Member(String loginId, String name, String email, String password) {
+    public Member(String loginId, String name, String email, String password, String phone,
+                  String postalCode, String roadAddress, String detailAddress) {
         this.loginId = loginId;
         this.name = name;
         this.email = email;
         this.password = password;
+        this.phone = phone;
+        this.postalCode = postalCode;
+        this.roadAddress = roadAddress;
+        this.detailAddress = detailAddress;
         this.role = Role.USER; // 기본 값은 USER 로 설정.
     }
 
@@ -58,9 +75,14 @@ public class Member extends BaseEntity {
         if (password != null && !password.isBlank()) this.password = encoder.encode(password);
     }
 
-    public void updateOwnProfile(String name, String email) {
+    public void updateOwnProfile(String name, String email, String phone,
+                                 String postalCode, String roadAddress, String detailAddress) {
         this.name = name;
         this.email = email;
+        this.phone = phone;
+        this.postalCode = postalCode;
+        this.roadAddress = roadAddress;
+        this.detailAddress = detailAddress;
     }
 
     public void changePassword(String password, PasswordEncoder encoder) {

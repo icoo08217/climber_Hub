@@ -69,10 +69,17 @@ public class MemberService {
         String name = request.name().trim();
         String email = request.email() == null || request.email().isBlank()
                 ? null : request.email().trim().toLowerCase(Locale.ROOT);
+        String phone = normalizePhone(request.phone());
+        String postalCode = blankToNull(request.postalCode());
+        String roadAddress = blankToNull(request.roadAddress());
+        String detailAddress = blankToNull(request.detailAddress());
+        if ((postalCode == null) != (roadAddress == null) || (detailAddress != null && roadAddress == null)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "우편번호와 기본 주소를 함께 입력해주세요.");
+        }
         if (email != null && memberRepository.existsByEmailAndMemberIdNot(email, memberId)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "이미 사용 중인 이메일입니다.");
         }
-        member.updateOwnProfile(name, email);
+        member.updateOwnProfile(name, email, phone, postalCode, roadAddress, detailAddress);
     }
 
     @Transactional
@@ -158,6 +165,18 @@ public class MemberService {
     private Member requireMember(Long memberId) {
         return memberRepository.findById(memberId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "다시 로그인해주세요."));
+    }
+
+    private String normalizePhone(String value) {
+        String digits = value == null ? "" : value.replaceAll("[^0-9]", "");
+        if (digits.isEmpty()) return null;
+        return digits.length() == 10
+                ? digits.replaceFirst("(\\d{3})(\\d{3})(\\d{4})", "$1-$2-$3")
+                : digits.replaceFirst("(\\d{3})(\\d{4})(\\d{4})", "$1-$2-$3");
+    }
+
+    private String blankToNull(String value) {
+        return value == null || value.isBlank() ? null : value.trim();
     }
 
 }

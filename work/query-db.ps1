@@ -11,11 +11,20 @@ if ($jdbcUrl -notmatch '^jdbc:mysql://([^:/?]+)(?::(\d+))?/([^?]+)') { throw 'Un
 $dbHostName = $Matches[1]
 $dbPortNumber = if ($Matches[2]) { $Matches[2] } else { '3306' }
 $dbSchemaName = $Matches[3]
-if ($dbSchemaName -ne 'climber_hub' -or $dbHostName -notin @('localhost','127.0.0.1')) { throw 'Unexpected target database' }
+$isLocal = $dbHostName -in @('localhost', '127.0.0.1')
+$isAiven = $dbHostName.EndsWith('.aivencloud.com')
+if (-not ($isLocal -or $isAiven)) { throw 'Database host is not allowlisted' }
+if ($dbSchemaName -notin @('climber_hub', 'climber-hub')) { throw 'Database schema is not allowlisted' }
 $dbAccountName = Read-DbValue 'username'
 $env:MYSQL_PWD = Read-DbValue 'password'
 try {
     $query = Get-Content -LiteralPath $SqlPath -Raw -Encoding UTF8
-    & 'C:\Program Files\MySQL\MySQL Server 8.0\bin\mysql.exe' "--host=$dbHostName" "--port=$dbPortNumber" "--user=$dbAccountName" "--database=$dbSchemaName" --default-character-set=utf8mb4 --connect-timeout=5 --batch "--execute=$query"
+    $arguments = @(
+        "--host=$dbHostName", "--port=$dbPortNumber", "--user=$dbAccountName",
+        "--database=$dbSchemaName", '--default-character-set=utf8mb4', '--connect-timeout=10', '--batch'
+    )
+    if ($isAiven) { $arguments += '--ssl-mode=REQUIRED' }
+    $arguments += "--execute=$query"
+    & 'C:\Program Files\MySQL\MySQL Server 8.0\bin\mysql.exe' @arguments
     if ($LASTEXITCODE -ne 0) { throw 'MySQL query failed' }
 } finally { Remove-Item Env:MYSQL_PWD -ErrorAction SilentlyContinue }

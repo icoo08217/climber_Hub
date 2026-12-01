@@ -16,6 +16,8 @@ naver:
     client-id: test
     client-secret: test
 app:
+  mail:
+    enabled: false
   media:
     cloudinary:
       enabled: false

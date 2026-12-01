@@ -79,4 +79,22 @@ public class Gym extends BaseEntity {
         this.verifiedAt = verifiedAt;
     }
 
+    public void updateDetails(String name, String description, String address, String phone,
+                              Double latitude, Double longitude, String openHours, String pricingInfo) {
+        this.name = name;
+        this.description = description;
+        this.address = address;
+        this.phone = phone;
+        this.latitude = latitude;
+        this.longitude = longitude;
+        this.openHours = openHours;
+        this.pricingInfo = pricingInfo;
+    }
+
+    public void review(GymVerificationStatus status) {
+        this.verificationStatus = status;
+        this.active = status == GymVerificationStatus.VERIFIED;
+        this.verifiedAt = java.time.LocalDateTime.now();
+    }
+
 }
